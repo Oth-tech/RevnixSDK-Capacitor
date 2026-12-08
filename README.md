@@ -144,7 +144,7 @@ Learn more in [A/B tests](https://www.revnix.io/docs/ab-tests).
 
 | Capacitor version | `revnix-capacitor` version |
 | --- | --- |
-| 8.x | 1.x |
+| 8.x | 1.x and 2.x |
 | 7.x and older | Not supported |
 
 Building the Android side needs JDK 21. Ships CommonJS and ESM builds with full TypeScript types.
