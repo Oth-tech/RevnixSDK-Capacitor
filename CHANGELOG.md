@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2.3.6 (2026-12-14)
+
+### Changed
+
+- Native SDKs: RevnixSDK-iOS 40a5a8d → 88e6fcd, RevnixSDK-Android e67e384 → 4371113.
+- Web: react-native-revnix ^2.3.5 → ^2.3.6.
+
 ## 2.3.5 (2026-12-12)
 
 ### Changed
