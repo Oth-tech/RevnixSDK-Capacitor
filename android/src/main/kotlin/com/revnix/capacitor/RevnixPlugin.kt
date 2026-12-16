@@ -302,6 +302,25 @@ class RevnixPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun checkout(call: PluginCall) {
+        val active = requireClient(call) ?: return
+        val productId = call.getString("productId")
+        val successUrl = call.getString("successUrl")
+        val cancelUrl = call.getString("cancelUrl")
+        if (productId.isNullOrEmpty() || successUrl.isNullOrEmpty() || cancelUrl.isNullOrEmpty()) {
+            call.reject("productId, successUrl and cancelUrl are required", "invalid")
+            return
+        }
+        scope.launch {
+            try {
+                call.resolve(JSObject().put("url", active.checkout(productId, successUrl, cancelUrl)))
+            } catch (err: Throwable) {
+                reject(call, err)
+            }
+        }
+    }
+
+    @PluginMethod
     fun restore(call: PluginCall) {
         requireClient(call) ?: return
         val connector = billing ?: return call.reject("Revnix.configure() must be called first", "invalid")

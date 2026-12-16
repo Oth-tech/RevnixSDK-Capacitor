@@ -10,6 +10,7 @@
 * [`waitForEntitlements(...)`](#waitforentitlements)
 * [`registerPurchase(...)`](#registerpurchase)
 * [`purchase(...)`](#purchase)
+* [`checkout(...)`](#checkout)
 * [`restore()`](#restore)
 * [`retryPendingPurchases()`](#retrypendingpurchases)
 * [`pendingPurchaseCount()`](#pendingpurchasecount)
@@ -219,6 +220,28 @@ rejects: purchases are mobile only.
 | **`options`** | <code><a href="#purchaseoptions">PurchaseOptions</a></code> |
 
 **Returns:** <code>Promise&lt;{ result: <a href="#registerpurchaseresult">RegisterPurchaseResult</a> | null; }&gt;</code>
+
+--------------------
+
+
+### checkout(...)
+
+```typescript
+checkout(options: { productId: string; successUrl: string; cancelUrl: string; }) => Promise<{ url: string; }>
+```
+
+Start a Stripe Checkout for a product and return its URL. Your app opens
+the URL (in-app browser or system browser); the plugin never does. The
+customer is the current one. Rejects before any request when `productId`,
+`successUrl` or `cancelUrl` is empty. Both URLs must be https. Selling
+digital goods through a web checkout inside an iOS or Android app is
+subject to App Store and Google Play rules.
+
+| Param         | Type                                                                       |
+| ------------- | -------------------------------------------------------------------------- |
+| **`options`** | <code>{ productId: string; successUrl: string; cancelUrl: string; }</code> |
+
+**Returns:** <code>Promise&lt;{ url: string; }&gt;</code>
 
 --------------------
 

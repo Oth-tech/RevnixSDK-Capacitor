@@ -426,6 +426,14 @@ export interface RevnixPlugin {
    *  rejects: purchases are mobile only. */
   purchase(options: PurchaseOptions): Promise<{ result: RegisterPurchaseResult | null }>;
 
+  /** Start a Stripe Checkout for a product and return its URL. Your app opens
+   *  the URL (in-app browser or system browser); the plugin never does. The
+   *  customer is the current one. Rejects before any request when `productId`,
+   *  `successUrl` or `cancelUrl` is empty. Both URLs must be https. Selling
+   *  digital goods through a web checkout inside an iOS or Android app is
+   *  subject to App Store and Google Play rules. */
+  checkout(options: { productId: string; successUrl: string; cancelUrl: string }): Promise<{ url: string }>;
+
   /** Re-register everything the device owns (iOS syncs with the App Store
    *  first). The server dedupes. Resolves the number of claims delivered or
    *  durably queued. */
