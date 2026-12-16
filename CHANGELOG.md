@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.3.7 (2026-12-16)
+
 ### Added
 
 - `checkout({ productId, successUrl, cancelUrl })` returns the Stripe Checkout URL for a product and the current customer. Your app opens the URL. Selling digital goods through a web checkout inside an iOS or Android app is subject to App Store and Google Play rules.
@@ -9,6 +11,7 @@
 ### Changed
 
 - Web: react-native-revnix ^2.3.6 → ^2.3.7, which adds `checkout`.
+- Native SDKs: RevnixSDK-iOS 88e6fcd → b3e24eb, RevnixSDK-Android 4371113 → 3b44e71.
 
 ## 2.3.6 (2026-12-14)
 
