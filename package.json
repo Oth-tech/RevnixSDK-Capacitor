@@ -96,6 +96,6 @@
     }
   },
   "dependencies": {
-    "react-native-revnix": "^2.3.6"
+    "react-native-revnix": "^2.3.7"
   }
 }
