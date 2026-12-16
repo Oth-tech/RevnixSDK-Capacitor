@@ -85,6 +85,7 @@ On Android, `collectAdvertisingId: true` in `configure` opts in to Google Advert
 **Revnix handles the hard parts of subscriptions in a small, developer-friendly plugin.**
 
 - `purchase({ productId })` runs the whole flow: store sheet, server-side receipt validation, entitlement, transaction finish. `restore()` brings purchases back on a new device.
+- `checkout({ productId, successUrl, cancelUrl })` returns a Stripe Checkout URL for your app to open. Web checkout for digital goods inside a mobile app is subject to App Store and Google Play rules.
 - Renewals, purchases on other devices and Ask to Buy approvals arrive on their own and are registered automatically.
 - Entitlements and placements are cached on device, so paid users stay unlocked offline.
 - Failed registrations are queued durably and retried on the next launch.

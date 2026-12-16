@@ -30,6 +30,7 @@ public class RevnixPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "waitForEntitlements", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "registerPurchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "checkout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "retryPendingPurchases", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pendingPurchaseCount", returnType: CAPPluginReturnPromise),
@@ -309,6 +310,31 @@ public class RevnixPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("\(underlying)", "store_error", underlying, ["isRetryable": true])
             } catch let err where err is StoreKitError || err is Product.PurchaseError {
                 call.reject("\(err)", "store_error", err, ["isRetryable": false])
+            } catch {
+                Self.reject(call, error)
+            }
+        }
+    }
+
+    @objc func checkout(_ call: CAPPluginCall) {
+        guard let client = requireClient(call) else { return }
+        guard
+            let productId = call.getString("productId"),
+            let successString = call.getString("successUrl"),
+            let cancelString = call.getString("cancelUrl"),
+            let successURL = URL(string: successString),
+            let cancelURL = URL(string: cancelString)
+        else {
+            call.reject(
+                "productId, successUrl and cancelUrl are required", "invalid", nil,
+                ["isRetryable": false])
+            return
+        }
+        Task {
+            do {
+                let url = try await client.checkout(
+                    productId: productId, successURL: successURL, cancelURL: cancelURL)
+                call.resolve(["url": url.absoluteString])
             } catch {
                 Self.reject(call, error)
             }

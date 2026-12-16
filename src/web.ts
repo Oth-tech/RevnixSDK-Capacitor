@@ -125,6 +125,11 @@ export class RevnixWeb extends WebPlugin implements RevnixPlugin {
     throw new Error('Revnix.purchase() is mobile only: on web, register purchases from your server with registerPurchase()');
   }
 
+  async checkout(options: { productId: string; successUrl: string; cancelUrl: string }): Promise<{ url: string }> {
+    const { productId, successUrl, cancelUrl } = options;
+    return { url: await this.require().checkout(productId, { successUrl, cancelUrl }) };
+  }
+
   async restore(): Promise<{ restored: number }> {
     throw new Error('Revnix.restore() is mobile only');
   }
