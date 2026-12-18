@@ -12,7 +12,7 @@ Capacitor plugin `revnix-capacitor` (version in `package.json`; it moves with ev
 
 ## Stack
 - TypeScript 5.9; `tsc` → `dist/esm`; rollup 4 (`rollup.config.mjs`) → `dist/plugin.js` (iife `capacitorRevnix`) + `dist/plugin.cjs.js`; externals `@capacitor/core`, `react-native-revnix`.
-- Android (`android/build.gradle`): Kotlin 2.2.20, AGP 8.13.0, compileSdk/targetSdk 36, minSdk 24, JVM 21, namespace `com.revnix.capacitor`; billing-ktx 8.3.0, installreferrer, play integrity, okhttp, kotlinx-serialization.
+- Android (`android/build.gradle`): Kotlin 2.2.20, AGP 8.13.0, compileSdk/targetSdk 36, minSdk 24, JVM 21, namespace `com.revnix.capacitor`; billing-ktx 9.1.0, installreferrer, play integrity, okhttp, kotlinx-serialization.
 - iOS: deployment target 16.0, swift-tools 5.9; pod `RevnixCapacitor` (`RevnixCapacitor.podspec`), SPM product `RevnixCapacitor` / target `RevnixPlugin` (`Package.swift`, depends on capacitor-swift-pm >=8 + local `ios/Revnix`).
 - Tests: `node --test test/*.test.mjs` against `dist/esm` (jsdom devDep); iOS XCTest in `ios/Tests/RevnixPluginTests`; Android has only template stubs.
 
