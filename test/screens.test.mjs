@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { beforeEach, describe, test } from 'node:test';
 import { JSDOM } from 'jsdom';
 
-const { renderBlockDoc } = await import('../dist/esm/blocks.js');
+const { renderBlockDoc, stepScreen } = await import('../dist/esm/blocks.js');
 const { renderRevnixPaywall } = createRequire(import.meta.url)('../dist/plugin.cjs.js');
 
 let window;
@@ -108,6 +108,55 @@ describe('renderBlockDoc with screens', () => {
   test('a duration timer on the paywall counts from shownAt, not from navigation', () => {
     const screen = render({ screen: 2, shownAt: Date.now() - 100_000 });
     assert.match(byId(screen, 'p_m').textContent, /^08:(19|20)$/);
+  });
+});
+
+describe('stepScreen', () => {
+  test('next follows a valid goto forward, backward and to the paywall', () => {
+    assert.equal(stepScreen(3, 0, 'next', 1), 1);
+    assert.equal(stepScreen(3, 0, 'next', 2), 2);
+    assert.equal(stepScreen(3, 1, 'next', 0), 0);
+    assert.equal(stepScreen(3, 2, 'next', 0), 0);
+    assert.equal(stepScreen(3, 0, 'next', 'paywall'), 3);
+    assert.equal(stepScreen(3, 0, 'next'), 1);
+  });
+
+  test('an invalid goto falls back to the next screen', () => {
+    for (const bad of [-1, 3, 99, 0.5, '1', 'intro', null, {}, true, undefined]) {
+      assert.equal(stepScreen(3, 0, 'next', bad), 1);
+    }
+  });
+
+  test('back returns the last history entry, else the previous screen', () => {
+    assert.equal(stepScreen(3, 1, 'back', undefined, [2]), 2);
+    assert.equal(stepScreen(3, 2, 'back', undefined, [0, 1]), 1);
+    assert.equal(stepScreen(3, 1, 'back', undefined, []), 0);
+    assert.equal(stepScreen(3, 0, 'back', undefined, []), undefined);
+  });
+
+  test('a tap past the last intro screen does nothing', () => {
+    assert.equal(stepScreen(3, 3, 'next', 0), undefined);
+    assert.equal(stepScreen(3, 3, 'next'), undefined);
+    assert.equal(stepScreen(3, 3, 'back', undefined, [1]), undefined);
+  });
+
+  test('the renderer follows goto and returns along the history it keeps', () => {
+    const doc = {
+      ...DOC,
+      screens: [
+        [{ id: 'a_n', type: 'button', label: 'Skip', action: 'next', goto: 2 }],
+        [{ id: 'b_n', type: 'button', label: 'Next', action: 'next' }],
+        [{ id: 'c_b', type: 'text', text: 'Back', action: 'back' }],
+      ],
+    };
+    const asked = [];
+    const screenHistory = [];
+    const at = (screen) =>
+      renderBlockDoc({ doc, packages: PKGS, screen, screenHistory, onScreen: (i) => asked.push(i) }, document);
+    click(byId(at(0), 'a_n'));
+    click(byId(at(2), 'c_b'));
+    assert.deepEqual(asked, [2, 0]);
+    assert.deepEqual(screenHistory, []);
   });
 });
 

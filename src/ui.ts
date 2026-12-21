@@ -205,6 +205,7 @@ class RevnixPaywallRenderer implements RevnixPaywallHandle {
   private readonly shownAt = Date.now();
   private readonly carouselPages = new Map<string, number>();
   private screen = 0;
+  private screenHistory: number[] = [];
 
   constructor(container: HTMLElement, options: RevnixPaywallOptions) {
     this.options = options;
@@ -294,7 +295,10 @@ class RevnixPaywallRenderer implements RevnixPaywallHandle {
 
   update(options: Partial<RevnixPaywallOptions>): void {
     if (this.destroyed) return;
-    if (options.config && options.config !== this.options.config) this.screen = 0;
+    if (options.config && options.config !== this.options.config) {
+      this.screen = 0;
+      this.screenHistory = [];
+    }
     this.options = { ...this.options, ...options };
     this.render();
   }
@@ -421,6 +425,7 @@ class RevnixPaywallRenderer implements RevnixPaywallHandle {
           shownAt: this.shownAt,
           carouselPages: this.carouselPages,
           screen: this.screen,
+          screenHistory: this.screenHistory,
           onScreen: (index) => {
             this.screen = index;
             this.scroll.scrollTop = 0;

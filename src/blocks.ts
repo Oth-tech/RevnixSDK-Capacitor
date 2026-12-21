@@ -106,6 +106,10 @@ export interface BlockStyle {
  *  them; where one has nowhere to go the block is inert. */
 export type BlockAction = 'close' | 'next' | 'back';
 
+/** Where `next` goes: an intro screen index into `screens`, or the paywall.
+ *  Omitted or invalid means the next screen in order. */
+export type BlockGoto = number | 'paywall';
+
 /** When a block is drawn, relative to the selected package (render contract
  *  v2, REV-262). `selected` draws it only inside a package card whose package
  *  is the selected one; `unselected` only inside one whose package is not.
@@ -133,6 +137,7 @@ export interface TextBlock extends BlockBase {
   text: string;
   /** What tapping this block does. See BlockAction. */
   action?: BlockAction;
+  goto?: BlockGoto;
 }
 
 export interface ImageBlock extends BlockBase {
@@ -143,6 +148,7 @@ export interface ImageBlock extends BlockBase {
   placeholder?: string;
   /** What tapping this block does. See BlockAction. */
   action?: BlockAction;
+  goto?: BlockGoto;
 }
 
 export interface ListBlock extends BlockBase {
@@ -169,6 +175,7 @@ export interface ButtonBlock extends BlockBase {
    *  `back` into screen navigation, instead of the purchase CTA, which is
    *  what a button means by default. */
   action?: BlockAction;
+  goto?: BlockGoto;
 }
 
 export interface LinksBlock extends BlockBase {
@@ -946,6 +953,10 @@ export interface BlockRenderContext {
   /** Shows another screen. Omitted, a doc with `screens` opens straight on
    *  the paywall, the way an SDK without screens renders it. */
   onScreen?: (index: number) => void;
+  /** The screens visited before `screen`, newest last. The renderer pushes
+   *  on `next` and pops on `back`, so the host keeps one array, like
+   *  `carouselPages`. Omitted, `back` always goes one screen down. */
+  screenHistory?: number[];
   /** Fills an image block that publishes no URL of its own. */
   heroImageUrl?: string;
   /** Paywall-level Terms/Privacy, used when a links block sets none. */
@@ -1108,18 +1119,48 @@ function screenIndex(ctx: BlockRenderContext): number {
   return Math.min(Math.max(Math.trunc(ctx.screen ?? 0), 0), intro);
 }
 
-function actionHandler(ctx: BlockRenderContext, action: BlockAction | undefined): (() => void) | undefined {
-  if (action === 'close') return ctx.onClose;
-  const { onScreen } = ctx;
-  const at = screenIndex(ctx);
-  if (!onScreen || at >= introScreens(ctx.doc).length) return undefined;
-  if (action === 'next') return () => onScreen(at + 1);
-  if (action === 'back' && at > 0) return () => onScreen(at - 1);
+/** The screen a `next` or `back` tap on intro screen `index` leads to, where
+ *  `screenCount` is the paywall. Undefined when the tap goes nowhere.
+ *  `history` holds the screens visited before this one, newest last. */
+export function stepScreen(
+  screenCount: number,
+  index: number,
+  action: BlockAction | undefined,
+  goto: unknown,
+  history: readonly number[] = [],
+): number | undefined {
+  if (index >= screenCount) return undefined;
+  if (action === 'next') {
+    if (goto === 'paywall') return screenCount;
+    if (typeof goto === 'number' && Number.isInteger(goto) && goto >= 0 && goto < screenCount) return goto;
+    return index + 1;
+  }
+  if (action === 'back') {
+    if (history.length > 0) return history[history.length - 1];
+    if (index > 0) return index - 1;
+  }
   return undefined;
 }
 
-function makeActionable(node: HTMLElement, ctx: BlockRenderContext, action: BlockAction | undefined): void {
-  const handler = actionHandler(ctx, action);
+type Tappable = { action?: BlockAction; goto?: unknown };
+
+function actionHandler(ctx: BlockRenderContext, { action, goto }: Tappable): (() => void) | undefined {
+  if (action === 'close') return ctx.onClose;
+  const { onScreen, screenHistory } = ctx;
+  if (!onScreen) return undefined;
+  const at = screenIndex(ctx);
+  const to = stepScreen(introScreens(ctx.doc).length, at, action, goto, screenHistory);
+  if (to === undefined) return undefined;
+  return () => {
+    if (action === 'next') screenHistory?.push(at);
+    else screenHistory?.pop();
+    onScreen(to);
+  };
+}
+
+function makeActionable(node: HTMLElement, ctx: BlockRenderContext, block: Tappable): void {
+  const { action } = block;
+  const handler = actionHandler(ctx, block);
   if (!handler) return;
   node.style.cursor = 'pointer';
   node.setAttribute('role', 'button');
@@ -1245,7 +1286,7 @@ function renderBlockIn(
     case 'text': {
       const node = textBox(document, style, ctx);
       node.textContent = resolveTags(String(block.text ?? ''), pkg, packages);
-      makeActionable(node, ctx, block.action);
+      makeActionable(node, ctx, block);
       return node;
     }
 
@@ -1284,7 +1325,7 @@ function renderBlockIn(
         slot.textContent = block.placeholder ?? 'image';
         node.appendChild(slot);
       }
-      makeActionable(node, ctx, block.action);
+      makeActionable(node, ctx, block);
       return node;
     }
 
@@ -1385,7 +1426,7 @@ function renderBlockIn(
         node.textContent = text;
       }
       if (closes || navigates) {
-        makeActionable(node, ctx, block.action);
+        makeActionable(node, ctx, block);
       } else if (ctx.onPurchase) {
         node.addEventListener('click', (event) => {
           // Consumes its own tap, the way RN's Pressable does. A CTA sitting
