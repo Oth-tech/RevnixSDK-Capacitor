@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Customer Center: `renderRevnixCustomerCenter(container, options)` shows the customer's active entitlements, restore and the cancel flow with an optional offer from the cancel reasons set in the dashboard. New methods `cancelReasons()`, `showManageSubscriptions()` and `canReplaceWith({ productIds })`, and `purchase` takes `replace` on Android.
+
 ## 2.3.9 (2026-12-19)
 
 ### Changed
