@@ -33,6 +33,9 @@ public class RevnixPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "checkout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "redeemWebPurchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelReasons", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showManageSubscriptions", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "canReplaceWith", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "retryPendingPurchases", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pendingPurchaseCount", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "resolvePlacement", returnType: CAPPluginReturnPromise),
@@ -359,6 +362,41 @@ public class RevnixPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             try? await AppStore.sync()
             call.resolve(["restored": await RevnixStoreKit.restore(client: client)])
+        }
+    }
+
+    @objc func cancelReasons(_ call: CAPPluginCall) {
+        guard let client = requireClient(call) else { return }
+        Task {
+            let reasons = await client.cancelReasons().map { reason -> [String: Any] in
+                var out: [String: Any] = ["id": reason.id, "label": reason.label]
+                if let placementKey = reason.placementKey { out["placementKey"] = placementKey }
+                return out
+            }
+            call.resolve(["reasons": reasons])
+        }
+    }
+
+    @objc func showManageSubscriptions(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            call.resolve(["opened": await RevnixStoreKit.showManageSubscriptions()])
+        }
+    }
+
+    @objc func canReplaceWith(_ call: CAPPluginCall) {
+        let productIds = call.getArray("productIds", String.self) ?? []
+        Task {
+            let products = (try? await Product.products(for: productIds)) ?? []
+            var activeGroup: String?
+            for await case .verified(let transaction) in Transaction.currentEntitlements
+            where transaction.productType == .autoRenewable {
+                activeGroup = transaction.subscriptionGroupID
+                break
+            }
+            let allowed =
+                activeGroup != nil && !products.isEmpty
+                && products.allSatisfy { $0.subscription?.subscriptionGroupID == activeGroup }
+            call.resolve(["allowed": allowed])
         }
     }
 

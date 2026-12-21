@@ -13,6 +13,7 @@ const Revnix = registerPlugin<RevnixPlugin>('Revnix', {
 
 export * from './definitions';
 export * from './ui';
+export * from './customerCenter';
 // The designed-paywall renderer. `renderRevnixPaywall` uses it automatically
 // when a config carries `blocks`; these are exported for hosts that render a
 // block document themselves, and for `minorUnitsForCurrency`, which a host

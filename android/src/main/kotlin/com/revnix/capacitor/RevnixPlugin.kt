@@ -1,6 +1,7 @@
 package com.revnix.capacitor
 
 import android.app.Application
+import com.android.billingclient.api.BillingClient
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -28,6 +29,7 @@ import com.revnix.android.ProductNotFoundException
 import com.revnix.android.googleAdvertisingId
 import com.revnix.android.playIntegrity
 import com.revnix.android.ui.preload
+import com.revnix.android.ui.showManageSubscriptions as openManageSubscriptions
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -287,14 +289,21 @@ class RevnixPlugin : Plugin() {
         val productId = call.getString("productId") ?: return call.reject("productId is required", "invalid")
         val connector = billing ?: return call.reject("Revnix.configure() must be called first", "invalid")
         val foreground = activity ?: return call.reject("No foreground activity", "no_activity")
+        val replace = call.getBoolean("replace", false) ?: false
         scope.launch {
             try {
-                val result = connector.purchase(foreground, productId)
+                val result = connector.purchase(foreground, productId, replace = replace)
                 call.resolve(JSObject().put("result", result?.let { js(it) } ?: JSONObject.NULL))
             } catch (err: ProductNotFoundException) {
                 call.reject(err.message, "product_not_found", null, JSObject().put("isRetryable", false))
             } catch (err: BillingException) {
-                call.reject(err.message, "store_error", null, JSObject().put("isRetryable", err.isRetryable))
+                val refused = replace && err.responseCode == BillingClient.BillingResponseCode.DEVELOPER_ERROR && !err.isRetryable
+                call.reject(
+                    err.message,
+                    if (refused) "replace_refused" else "store_error",
+                    null,
+                    JSObject().put("isRetryable", err.isRetryable),
+                )
             } catch (err: Throwable) {
                 reject(call, err)
             }
@@ -344,6 +353,33 @@ class RevnixPlugin : Plugin() {
                 reject(call, err)
             }
         }
+    }
+
+    @PluginMethod
+    fun cancelReasons(call: PluginCall) {
+        val active = requireClient(call) ?: return
+        scope.launch {
+            val reasons = org.json.JSONArray().apply {
+                active.cancelReasons().forEach { reason ->
+                    put(JSObject().apply {
+                        put("id", reason.id)
+                        put("label", reason.label)
+                        reason.placementKey?.let { put("placementKey", it) }
+                    })
+                }
+            }
+            call.resolve(JSObject().put("reasons", reasons))
+        }
+    }
+
+    @PluginMethod
+    fun showManageSubscriptions(call: PluginCall) {
+        call.resolve(JSObject().put("opened", openManageSubscriptions(activity ?: context)))
+    }
+
+    @PluginMethod
+    fun canReplaceWith(call: PluginCall) {
+        call.resolve(JSObject().put("allowed", true))
     }
 
     @PluginMethod

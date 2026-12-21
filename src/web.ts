@@ -2,6 +2,7 @@ import { WebPlugin } from '@capacitor/core';
 import { RevnixClient } from 'react-native-revnix';
 
 import type {
+  CancelReason,
   ConfigureOptions,
   CustomerEntitlements,
   LastDeepLink,
@@ -136,6 +137,18 @@ export class RevnixWeb extends WebPlugin implements RevnixPlugin {
 
   async restore(): Promise<{ restored: number }> {
     throw new Error('Revnix.restore() is mobile only');
+  }
+
+  async cancelReasons(): Promise<{ reasons: CancelReason[] }> {
+    throw new Error('Revnix.cancelReasons() is mobile only');
+  }
+
+  async showManageSubscriptions(): Promise<{ opened: boolean }> {
+    throw new Error('Revnix.showManageSubscriptions() is mobile only');
+  }
+
+  async canReplaceWith(): Promise<{ allowed: boolean }> {
+    throw new Error('Revnix.canReplaceWith() is mobile only');
   }
 
   async retryPendingPurchases(): Promise<{ delivered: number }> {

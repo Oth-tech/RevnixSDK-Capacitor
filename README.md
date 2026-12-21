@@ -106,6 +106,16 @@ With the [Revnix paywall builder](https://www.revnix.io/docs/paywall-builder) yo
 
 Learn more in [Show paywalls](https://www.revnix.io/docs/capacitor/show-paywalls) and [Placements](https://www.revnix.io/docs/placements).
 
+## Customer Center
+
+`renderRevnixCustomerCenter(container, { client: Revnix, packages, onClose })` draws a screen with the customer's active entitlements, a restore button and a cancel button. Cancel asks for a reason from the list set in the dashboard. A reason with a placement shows its paywall as an offer; buying it replaces the current subscription. Otherwise the store's manage subscriptions page opens. `packages` builds the store-priced packages for the offer, as for `renderRevnixPaywall`.
+
+Limits:
+
+- Web has no Customer Center: the store methods it needs are mobile only.
+- On iOS an offer from another subscription group is skipped and the store page opens.
+- On Android, with more than one active Play subscription, or none, the flow goes to the store page.
+
 ## A/B tests with a built-in holdout
 
 ![Revnix A/B test results with a winner and credible intervals](https://www.revnix.io/sdk/react-native/ab-test.png)
