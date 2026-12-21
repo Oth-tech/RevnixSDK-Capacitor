@@ -130,6 +130,10 @@ export class RevnixWeb extends WebPlugin implements RevnixPlugin {
     return { url: await this.require().checkout(productId, { successUrl, cancelUrl }) };
   }
 
+  async redeemWebPurchase(): Promise<{ redeemed: boolean }> {
+    throw new Error('Revnix.redeemWebPurchase() is mobile only');
+  }
+
   async restore(): Promise<{ restored: number }> {
     throw new Error('Revnix.restore() is mobile only');
   }

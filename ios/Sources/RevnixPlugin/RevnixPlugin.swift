@@ -31,6 +31,7 @@ public class RevnixPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "registerPurchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "checkout", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "redeemWebPurchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "retryPendingPurchases", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pendingPurchaseCount", returnType: CAPPluginReturnPromise),
@@ -310,6 +311,18 @@ public class RevnixPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("\(underlying)", "store_error", underlying, ["isRetryable": true])
             } catch let err where err is StoreKitError || err is Product.PurchaseError {
                 call.reject("\(err)", "store_error", err, ["isRetryable": false])
+            } catch {
+                Self.reject(call, error)
+            }
+        }
+    }
+
+    @objc func redeemWebPurchase(_ call: CAPPluginCall) {
+        guard let client = requireClient(call) else { return }
+        let linkOrCode = call.getString("linkOrCode") ?? ""
+        Task {
+            do {
+                call.resolve(["redeemed": try await client.redeemWebPurchase(linkOrCode)])
             } catch {
                 Self.reject(call, error)
             }

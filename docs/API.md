@@ -11,6 +11,7 @@
 * [`registerPurchase(...)`](#registerpurchase)
 * [`purchase(...)`](#purchase)
 * [`checkout(...)`](#checkout)
+* [`redeemWebPurchase(...)`](#redeemwebpurchase)
 * [`restore()`](#restore)
 * [`retryPendingPurchases()`](#retrypendingpurchases)
 * [`pendingPurchaseCount()`](#pendingpurchasecount)
@@ -242,6 +243,28 @@ subject to App Store and Google Play rules.
 | **`options`** | <code>{ productId: string; successUrl: string; cancelUrl: string; }</code> |
 
 **Returns:** <code>Promise&lt;{ url: string; }&gt;</code>
+
+--------------------
+
+
+### redeemWebPurchase(...)
+
+```typescript
+redeemWebPurchase(options: { linkOrCode: string; }) => Promise<{ redeemed: boolean; }>
+```
+
+Give a purchase made on a Revnix paywall link to the current customer.
+Pass the URL your app was opened with (`App.addListener('appUrlOpen')`;
+the link's Open button adds `revnix_web=&lt;code&gt;` to your app link) or the
+bare code. Resolves `redeemed: false` when it carries no Revnix code.
+Retries for a few seconds while the payment is still on its way; rejects
+when another customer already redeemed the code. Mobile only.
+
+| Param         | Type                                 |
+| ------------- | ------------------------------------ |
+| **`options`** | <code>{ linkOrCode: string; }</code> |
+
+**Returns:** <code>Promise&lt;{ redeemed: boolean; }&gt;</code>
 
 --------------------
 
