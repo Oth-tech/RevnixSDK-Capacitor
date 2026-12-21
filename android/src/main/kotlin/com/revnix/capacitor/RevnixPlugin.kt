@@ -330,6 +330,19 @@ class RevnixPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun redeemWebPurchase(call: PluginCall) {
+        val active = requireClient(call) ?: return
+        val linkOrCode = call.getString("linkOrCode").orEmpty()
+        scope.launch {
+            try {
+                call.resolve(JSObject().put("redeemed", active.redeemWebPurchase(linkOrCode)))
+            } catch (err: Throwable) {
+                reject(call, err)
+            }
+        }
+    }
+
+    @PluginMethod
     fun restore(call: PluginCall) {
         requireClient(call) ?: return
         val connector = billing ?: return call.reject("Revnix.configure() must be called first", "invalid")

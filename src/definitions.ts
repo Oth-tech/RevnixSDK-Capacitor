@@ -447,6 +447,14 @@ export interface RevnixPlugin {
    *  subject to App Store and Google Play rules. */
   checkout(options: { productId: string; successUrl: string; cancelUrl: string }): Promise<{ url: string }>;
 
+  /** Give a purchase made on a Revnix paywall link to the current customer.
+   *  Pass the URL your app was opened with (`App.addListener('appUrlOpen')`;
+   *  the link's Open button adds `revnix_web=<code>` to your app link) or the
+   *  bare code. Resolves `redeemed: false` when it carries no Revnix code.
+   *  Retries for a few seconds while the payment is still on its way; rejects
+   *  when another customer already redeemed the code. Mobile only. */
+  redeemWebPurchase(options: { linkOrCode: string }): Promise<{ redeemed: boolean }>;
+
   /** Re-register everything the device owns (iOS syncs with the App Store
    *  first). The server dedupes. Resolves the number of claims delivered or
    *  durably queued. */
