@@ -12,6 +12,9 @@
 * [`purchase(...)`](#purchase)
 * [`checkout(...)`](#checkout)
 * [`restore()`](#restore)
+* [`cancelReasons()`](#cancelreasons)
+* [`showManageSubscriptions()`](#showmanagesubscriptions)
+* [`canReplaceWith(...)`](#canreplacewith)
 * [`retryPendingPurchases()`](#retrypendingpurchases)
 * [`pendingPurchaseCount()`](#pendingpurchasecount)
 * [`resolvePlacement(...)`](#resolveplacement)
@@ -212,8 +215,9 @@ failed it rejects with the same error `registerPurchase` would: retryable
 means the claim is queued durably and the transaction finished,
 non-retryable (e.g. `purchase_blocked`) leaves it unfinished. Rejects
 `product_not_found` when the store has no such product and `store_error`
-for other store failures (`isRetryable` only for transient ones). Web
-rejects: purchases are mobile only.
+for other store failures (`isRetryable` only for transient ones), and
+`replace_refused` when `replace` is set and Android cannot pick the one
+subscription to replace. Web rejects: purchases are mobile only.
 
 | Param         | Type                                                        |
 | ------------- | ----------------------------------------------------------- |
@@ -257,6 +261,55 @@ first). The server dedupes. Resolves the number of claims delivered or
 durably queued.
 
 **Returns:** <code>Promise&lt;{ restored: number; }&gt;</code>
+
+--------------------
+
+
+### cancelReasons()
+
+```typescript
+cancelReasons() => Promise<{ reasons: CancelReason[]; }>
+```
+
+The cancel reasons set in the dashboard, in order. Empty when none are
+set or the config read failed. Web rejects: mobile only.
+
+**Returns:** <code>Promise&lt;{ reasons: CancelReason[]; }&gt;</code>
+
+--------------------
+
+
+### showManageSubscriptions()
+
+```typescript
+showManageSubscriptions() => Promise<{ opened: boolean; }>
+```
+
+Open the store's manage subscriptions page. Resolves whether it opened.
+Web rejects: mobile only.
+
+**Returns:** <code>Promise&lt;{ opened: boolean; }&gt;</code>
+
+--------------------
+
+
+### canReplaceWith(...)
+
+```typescript
+canReplaceWith(options: { productIds: string[]; }) => Promise<{ allowed: boolean; }>
+```
+
+Whether an offer of these products can replace the customer's current
+subscription. iOS: true only when every product is in the subscription
+group of the active auto-renewable subscription. Android: always true,
+`purchase` with `replace` rejects `replace_refused` instead. Web rejects:
+mobile only.
+
+| Param         | Type                                   |
+| ------------- | -------------------------------------- |
+| **`options`** | <code>{ productIds: string[]; }</code> |
+
+**Returns:** <code>Promise&lt;{ allowed: boolean; }&gt;</code>
 
 --------------------
 
@@ -873,9 +926,22 @@ alpha-3 storefronts.
 
 #### PurchaseOptions
 
-| Prop            | Type                |
-| --------------- | ------------------- |
-| **`productId`** | <code>string</code> |
+| Prop            | Type                 | Description                                                                                                                                                                                                 |
+| --------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`productId`** | <code>string</code>  |                                                                                                                                                                                                             |
+| **`replace`**   | <code>boolean</code> | Android: replace the one other active subscription the device owns. With more than one active, or none, rejects `replace_refused`. iOS ignores it: StoreKit upgrades within a subscription group by itself. |
+
+
+#### CancelReason
+
+A cancel reason set in the dashboard. `placementKey` names the offer to
+show for it.
+
+| Prop               | Type                |
+| ------------------ | ------------------- |
+| **`id`**           | <code>string</code> |
+| **`label`**        | <code>string</code> |
+| **`placementKey`** | <code>string</code> |
 
 
 #### PlacementResolution

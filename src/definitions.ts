@@ -205,6 +205,18 @@ export interface RegisterPurchaseInput {
 
 export interface PurchaseOptions {
   productId: string;
+  /** Android: replace the one other active subscription the device owns.
+   *  With more than one active, or none, rejects `replace_refused`. iOS ignores it:
+   *  StoreKit upgrades within a subscription group by itself. */
+  replace?: boolean;
+}
+
+/** A cancel reason set in the dashboard. `placementKey` names the offer to
+ *  show for it. */
+export interface CancelReason {
+  id: string;
+  label: string;
+  placementKey?: string;
 }
 
 export interface RegisterPurchaseResult {
@@ -422,8 +434,9 @@ export interface RevnixPlugin {
    *  means the claim is queued durably and the transaction finished,
    *  non-retryable (e.g. `purchase_blocked`) leaves it unfinished. Rejects
    *  `product_not_found` when the store has no such product and `store_error`
-   *  for other store failures (`isRetryable` only for transient ones). Web
-   *  rejects: purchases are mobile only. */
+   *  for other store failures (`isRetryable` only for transient ones), and
+   *  `replace_refused` when `replace` is set and Android cannot pick the one
+   *  subscription to replace. Web rejects: purchases are mobile only. */
   purchase(options: PurchaseOptions): Promise<{ result: RegisterPurchaseResult | null }>;
 
   /** Start a Stripe Checkout for a product and return its URL. Your app opens
@@ -438,6 +451,21 @@ export interface RevnixPlugin {
    *  first). The server dedupes. Resolves the number of claims delivered or
    *  durably queued. */
   restore(): Promise<{ restored: number }>;
+
+  /** The cancel reasons set in the dashboard, in order. Empty when none are
+   *  set or the config read failed. Web rejects: mobile only. */
+  cancelReasons(): Promise<{ reasons: CancelReason[] }>;
+
+  /** Open the store's manage subscriptions page. Resolves whether it opened.
+   *  Web rejects: mobile only. */
+  showManageSubscriptions(): Promise<{ opened: boolean }>;
+
+  /** Whether an offer of these products can replace the customer's current
+   *  subscription. iOS: true only when every product is in the subscription
+   *  group of the active auto-renewable subscription. Android: always true,
+   *  `purchase` with `replace` rejects `replace_refused` instead. Web rejects:
+   *  mobile only. */
+  canReplaceWith(options: { productIds: string[] }): Promise<{ allowed: boolean }>;
 
   /** Drain the persistent retry queue. Safe on every launch/foreground;
    *  the server dedupes on the purchase key. (Web reports `delivered: 0`;
